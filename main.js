@@ -172,6 +172,7 @@ class SwitchbotHub extends utils.Adapter {
 					timeInMs = intervallSettings.SmartLock;
 					break;
 				case "Smart Lock Ultra":
+				case "Smart Lock Ultra Max":
 					timeInMs = intervallSettings.SmartLockUltra;
 					break;
 				case "Water Detector":
@@ -343,7 +344,9 @@ class SwitchbotHub extends utils.Adapter {
 
 						case "Smart Lock":
 						case "Smart Lock Ultra":
+						case "Smart Lock Ultra Max":
 							await this.stateSetCreate(`${deviceArray[device].deviceId}.lock`, "lock", null);
+							await this.stateSetCreate(`${deviceArray[device].deviceId}.unlock`, "unlock", null);
 							break;
 
 					}
@@ -781,10 +784,24 @@ class SwitchbotHub extends utils.Adapter {
 
 						case "Smart Lock":
 						case "Smart Lock Ultra":
+						case "Smart Lock Ultra Max":
+							// Buttons: only a write of true sends a command;
+							// anything else (e.g. reset to false) is ignored so
+							// it can never trigger the lock by accident.
+							if (state.val !== true && state.val !== "true" && state.val !== 1) {
+								return;
+							}
 							if (deviceArray[3] === "lock") {
 								apiData.command = "lock";
 								apiData.parameter = "default";
+							} else if (deviceArray[3] === "unlock") {
+								apiData.command = "unlock";
+								apiData.parameter = "default";
+							} else {
+								this.log.warn(`Lock command ${deviceArray[3]} not supported`);
+								return;
 							}
+							this.log.info(`Smart Lock ${deviceId}: sending "${apiData.command}"`);
 							break;
 
 						default:
