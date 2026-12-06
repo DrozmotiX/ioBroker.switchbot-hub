@@ -29,6 +29,7 @@ const intervallSettings = {
 	SmartLockUltra: 30 * 60000,
 	WaterDetector: 7 * 60000,
 	Relay: 7 * 60000,
+	RelayFast: 1 * 60000,
 	Bot: 7 * 60000,
 };
 
@@ -83,6 +84,10 @@ class SwitchbotHub extends utils.Adapter {
 		intervallSettings.SmartLockUltra = this.config.intervallSmartLockUltra != null ? this.config.intervallSmartLockUltra * 60000 || intervallSettings.SmartLockUltra : intervallSettings.SmartLockUltra;
 		intervallSettings.WaterDetector = this.config.intervallWaterDetector != null ? this.config.intervallWaterDetector * 60000 || intervallSettings.WaterDetector : intervallSettings.WaterDetector;
 		intervallSettings.Relay = this.config.intervallRelay != null ? this.config.intervallRelay * 60000 || intervallSettings.Relay : intervallSettings.Relay;
+		intervallSettings.RelayFast = this.config.intervallRelayFast != null ? this.config.intervallRelayFast * 60000 || intervallSettings.RelayFast : intervallSettings.RelayFast;
+		// Relay switches that need fast polling (e.g. wall switch detection);
+		// all other relays use intervallRelay. Keeps the daily API quota (10,000 calls) safe.
+		this.fastRelayIds = String(this.config.fastRelayIds || "").split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
 		intervallSettings.Bot = this.config.intervallBot != null ? this.config.intervallBot * 60000 || intervallSettings.Bot : intervallSettings.Bot;
 
 		// Request devices, create related objects and get all values
@@ -181,7 +186,9 @@ class SwitchbotHub extends utils.Adapter {
 				case "Relay Switch 1PM":
 				case "Relay Switch 1":
 				case "Relay Switch 2PM":
-					timeInMs = intervallSettings.Relay;
+					timeInMs = (this.fastRelayIds || []).includes(String(deviceId).toUpperCase())
+						? intervallSettings.RelayFast
+						: intervallSettings.Relay;
 					break;
 				case "Bot":
 					timeInMs = intervallSettings.Bot;

@@ -101,6 +101,19 @@
       "max" : 1380,
       "step": 1
     },
+    "intervallRelayFast": {
+      "sm": 3,
+      "type": "number",
+      "label": "Refresh fast Relay Switches (minutes)",
+      "min" : 1,
+      "max" : 1380,
+      "step": 1
+    },
+    "fastRelayIds": {
+      "sm": 9,
+      "type": "text",
+      "label": "Fast Relay Switch device IDs (comma separated)"
+    },
     "intervallBot": {
       "sm": 3,
       "type": "number",
