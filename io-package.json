@@ -138,6 +138,32 @@
             "native": {}
         },
         {
+            "_id": "info.apiOk",
+            "type": "state",
+            "common": {
+                "role": "indicator",
+                "name": "SwitchBot cloud API answers normally (false = quota exceeded / unauthorized / unreachable)",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.apiMessage",
+            "type": "state",
+            "common": {
+                "role": "text",
+                "name": "Last SwitchBot cloud API problem (empty when OK)",
+                "type": "string",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
             "_id": "info.refresh",
             "type": "state",
             "common": {

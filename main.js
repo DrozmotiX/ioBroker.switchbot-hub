@@ -279,11 +279,23 @@ class SwitchbotHub extends utils.Adapter {
 					const dataArray = Buffer.concat(chunks);
 					const out = new TextDecoder().decode(new Uint8Array(dataArray));
 
+					let parsed;
 					try {
-						resolve(JSON.parse(out));
+						parsed = JSON.parse(out);
 					} catch (err) {
+						this.noteApiResult(false, `HTTP ${res.statusCode}: ${out.slice(0, 200)}`);
 						reject(new Error(`Invalid JSON response from SwitchBot API: ${out}`));
+						return;
 					}
+					// A real API answer always carries a statusCode (100 = OK, 1xx = device
+					// specific errors like "device offline"). Quota exceeded / unauthorized
+					// answers only carry a message.
+					if (parsed && parsed.statusCode !== undefined) {
+						this.noteApiResult(true, "");
+					} else {
+						this.noteApiResult(false, `HTTP ${res.statusCode}: ${(parsed && parsed.message) || out.slice(0, 200)}`);
+					}
+					resolve(parsed);
 				});
 			});
 
@@ -292,6 +304,7 @@ class SwitchbotHub extends utils.Adapter {
 			});
 
 			req.on("error", error => {
+				this.noteApiResult(false, `${error && error.message || error}`);
 				reject(error);
 			});
 
@@ -301,6 +314,23 @@ class SwitchbotHub extends utils.Adapter {
 
 			req.end();
 		});
+	}
+
+	/**
+	 * Track whether the SwitchBot cloud API answers normally (info.apiOk / info.apiMessage).
+	 *
+	 * @param {boolean} ok - API answered with a proper statusCode
+	 * @param {string} message - problem description, empty when ok
+	 */
+	noteApiResult(ok, message) {
+		if (this.isUnloading) return;
+		if (this.lastApiOk !== ok) {
+			if (ok) this.log.info("SwitchBot API answers normally again");
+			else this.log.warn(`SwitchBot API problem (quota exceeded?): ${message}`);
+		}
+		this.lastApiOk = ok;
+		this.setStateChanged("info.apiOk", ok, true);
+		this.setStateChanged("info.apiMessage", message, true);
 	}
 
 	// Load all device and their related states & values
